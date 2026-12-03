@@ -11,22 +11,17 @@ for (const id of readdirSync(input).sort()) {
   const rows = lines.slice(1, 1 + height).map(parseClue);
   const columns = lines.slice(1 + height).map(parseClue);
   const area = width * height;
+  // Fixed search allowances bound a whole batch independently of wall time.
+  // A large puzzle gets one attempt instead of repeatedly restarting search.
   const attempts = area <= 900
     ? [{ workLimit: 26000, useWeights: false }]
     : area <= 2800
-      ? [{ workLimit: 26000, useWeights: false }, { workLimit: 95000 }]
-      : [{ workLimit: 95000 }, { workLimit: 105000, seed: 51, step: 10, noise: 0.9, probeCount: 6 }];
+      ? [{ workLimit: 12000, useWeights: false }, { workLimit: 35000 }]
+      : [{ workLimit: 110000, seed: 191, step: 10, noise: 1.5, probeCount: 12 }];
   let grid = null;
   for (const options of attempts) {
     grid = solveNonogram(rows, columns, options);
     if (grid) break;
-  }
-  if (!grid && area > 2800) {
-    const transposed = solveNonogram(columns, rows, { workLimit: 115000 });
-    if (transposed) grid = rows.map((_, y) => transposed.map(row => row[y]));
-    else grid = solveNonogram(rows, columns, {
-      workLimit: 220000, seed: 191, step: 10, noise: 1.5, probeCount: 12
-    });
   }
   const solution = grid?.map(row => row.map(cell => cell ? '#' : '.').join(''))
     ?? Array.from({ length: height }, () => '.'.repeat(width));
